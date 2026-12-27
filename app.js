@@ -1,78 +1,86 @@
 (() => {
-const $ = id => document.getElementById(id), root = document.documentElement, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, t) => a + (b - a) * t, ease = t => t * t * (3 - 2 * t);
-const dpr = Math.min(devicePixelRatio || 1, 2);
-root.classList.add('js'); document.body.classList.add('locked');
-history.scrollRestoration = 'manual'; scrollTo(0, 0);
+const $ = id => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ease = t => t < .5 ? 4 * t * t * t : 1 - (2 - 2 * t) ** 3 / 2;
+const stage = $('stage'), scenes = [...document.querySelectorAll('.scene')], last = scenes.length - 1, flap2 = $('flap2');
+const layers = scenes.map(s => [...s.querySelectorAll('.l0,.l1,.l2')].map(e => [e, e.classList.contains('l0') ? -9 : e.classList.contains('l2') ? 13 : 0]));
+scenes.forEach(s => [...s.querySelector('.text').children].forEach((e, i) => e.style.setProperty('--i', i)));
+let cam = 0, cur = 0, opened = false, busy = true, anim = 0;
 
-/* ---- curtains: one cloth texture, gathered row by row towards the tie ---- */
-const hero = $('hero'), cv = $('curtain'), cx = cv.getContext('2d');
-const load = s => { const i = new Image(); i.src = 'assets/' + s + '.webp'; return i; };
-const cloth = load('curtain'), pearl = load('pearl'), tassel = load('tassel');
-let openT = 0;
-function drape(t) {
-  const W = cv.width = Math.round(hero.clientWidth * dpr), H = cv.height = Math.round(hero.clientHeight * dpr);
-  if (!cloth.naturalWidth) return;
-  const half = W / 2, tie = H * .39, step = Math.max(2, Math.round(1.5 * dpr)), S = cloth.naturalHeight / H;
-  const width = y => {
-    const k = y < tie ? .105 + .30 * Math.pow(1 - y / tie, 1.35) : .105 + .035 * Math.sin(Math.min(1, (y - tie) / (H * .3)) * 1.57);
-    return mix(half, W * k, ease(clamp(t * 1.75 - (Math.hypot(y - tie, H * .035) - H * .035) / H * 1.2)));
-  };
-  const side = document.createElement('canvas'); side.width = Math.ceil(half + 14 * dpr); side.height = H;
-  const c = side.getContext('2d');
-  for (let y = 0; y < H; y += step) {
-    const w = width(y), g = 1 - w / half;
-    if (g > .01) for (let s = 1; s < 5; s++) { c.fillStyle = 'rgba(92,58,24,.055)'; c.fillRect(0, y, w + s * 3 * dpr, step); }
-    c.drawImage(cloth, 0, y * S, cloth.naturalWidth, step * S, 0, y, w, step + .5);
-    const d = .20 * g * Math.exp(-Math.pow((y - tie) / (H * .05), 2)) + .05 * g;
-    if (d > .01) { c.fillStyle = `rgba(110,66,26,${d})`; c.fillRect(0, y, w, step + .5); }
-  }
-  const r = 4.6 * dpr;
-  if (pearl.naturalWidth) for (let y = r, px = width(0); y < H;) {
-    c.drawImage(pearl, width(y) - r * 1.35, y - r * 1.25, r * 2.5, r * 2.5);
-    const dx = width(y + r) - width(y); y += r * 1.72 * r / Math.hypot(r, dx);
-  }
-  const a = clamp(t * 2.4 - 1.3);
-  if (a > 0 && tassel.naturalWidth) { const w = W * .135; c.globalAlpha = a; c.drawImage(tassel, W * .105 - w * .74, tie - w * .28, w, w * 2.2); }
-  cx.drawImage(side, 0, 0); cx.translate(W, 0); cx.scale(-1, 1); cx.drawImage(side, 0, 0); cx.setTransform(1, 0, 0, 1, 0, 0);
+/* pictures load a scene or two ahead of the camera */
+const fetchScene = i => scenes[i] && scenes[i].querySelectorAll('[data-src]').forEach(m => { m.src = m.dataset.src; m.removeAttribute('data-src'); });
+fetchScene(0);
+
+/* ---- camera: scenes sit side by side, the last one rises like an envelope ---- */
+function place() {
+  scenes.forEach((s, i) => {
+    const d = i - (i < last ? Math.min(cam, last - 1) : cam), seen = Math.abs(d) < .999;
+    s.style.visibility = seen ? 'visible' : 'hidden'; if (!seen) return;
+    if (i === last) { s.style.transform = `translateY(${d * 100}%)`; flap2.style.transform = `rotateX(${clamp(d * 1.5) * 85}deg)`; return; }
+    s.style.transform = `translateX(${d * 100}%)`;
+    for (const [e, k] of layers[i]) e.style.translate = `${d * k}% 0`;
+  });
 }
-const redraw = () => drape(openT);
-[cloth, pearl, tassel].forEach(i => i.complete ? redraw() : i.addEventListener('load', redraw));
-let lastW = 0; addEventListener('resize', () => { if (innerWidth !== lastW || hero.clientHeight * dpr !== cv.height) { lastW = innerWidth; redraw(); } });
-
-/* ---- fountain: droplets and ripples over the painted water ---- */
-const fc = $('fountain'), fx = fc.getContext('2d'); let wet = false;
-const drops = Array.from({ length: 70 }, () => ({ s: Math.random() * 2 - 1, t: Math.random(), v: .7 + Math.random() * .5 }));
-let prev = 0;
-function pour(now) {
-  if (!wet) return;
-  const dt = Math.min(.05, (now - prev) / 1000 || 0); prev = now;
-  const w = fc.clientWidth * dpr | 0, k = w / 1080;
-  if (fc.width !== w) { fc.width = w; fc.height = w * 1180 / 1080 | 0; }
-  fx.clearRect(0, 0, fc.width, fc.height); fx.lineCap = 'round';
-  for (const d of drops) {
-    d.t += dt * d.v; if (d.t > 1.35) { d.t = 0; d.s = Math.random() * 2 - 1; }
-    const q = Math.sqrt(1 - d.s * d.s * .98), x = 540 + d.s * 101, y0 = 674 + 15 * q, y1 = 800 + 32 * q;
-    if (d.t < 1) { const y = mix(y0, y1, d.t * d.t); fx.strokeStyle = 'rgba(255,255,255,.85)'; fx.lineWidth = 2.6 * k; fx.beginPath(); fx.moveTo(x * k, y * k); fx.lineTo(x * k, (y + 5 + 11 * d.t) * k); fx.stroke(); }
-    else { const r = (d.t - 1) / .35; fx.strokeStyle = `rgba(245,255,250,${.6 * (1 - r)})`; fx.lineWidth = 1.6 * k; fx.beginPath(); fx.ellipse(x * k, y1 * k, (4 + 20 * r) * k, (1.5 + 6 * r) * k, 0, 0, 7); fx.stroke(); }
-  }
-  requestAnimationFrame(pour);
+function settle(i) {
+  cur = i; scenes.forEach((s, j) => { s.classList.toggle('on', j === i && opened); s.inert = j !== i; });
+  $('where').textContent = `${i + 1} of ${last + 1}`; $('prev').disabled = i === 0; $('next').disabled = i === last;
 }
-if (!calm) new IntersectionObserver(([e]) => { const on = e.isIntersecting; if (on && !wet) { wet = true; requestAnimationFrame(pour); } else if (!on) wet = false; }).observe(hero);
+function go(i) {
+  if (!opened) return; i = clamp(i, 0, last); const id = ++anim, from = cam, dist = Math.abs(i - from), T = calm ? 1 : 750 + 750 * Math.min(1, dist); let t0;
+  if (i !== cur) { scenes[cur].classList.remove('on'); flock(i > cur ? 1 : -1); }
+  fetchScene(i); fetchScene(i + 1); fetchScene(i + 2); let shown = i === cur;
+  requestAnimationFrame(function f(n) {
+    if (id !== anim) return; t0 ??= n; const t = clamp((n - t0) / T); cam = from + (i - from) * ease(t); place();
+    if (!shown && t > .62) { shown = true; settle(i); }
+    if (t < 1) requestAnimationFrame(f); else settle(i);
+  });
+}
+$('prev').onclick = () => go(cur - 1); $('next').onclick = () => go(cur + 1);
+addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowDown: 1, PageDown: 1, ArrowLeft: -1, ArrowUp: -1, PageUp: -1 }[e.key]; if (d && opened) { e.preventDefault(); go(cur + d); } });
+let wheelAt = 0; stage.addEventListener('wheel', e => { e.preventDefault(); const v = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY; if (Math.abs(v) < 12 || Date.now() - wheelAt < 1300) return; wheelAt = Date.now(); go(cur + Math.sign(v)); }, { passive: false });
 
-/* ---- opening ---- */
-const doors = $('doors'); let opened = false;
-doors.addEventListener('click', () => {
-  if (opened) return; opened = true; music.start(); doors.classList.add('open');
-  const wait = calm ? 0 : 2050, span = calm ? 1 : 2700; let t0;
-  setTimeout(() => requestAnimationFrame(function f(n) {
-    t0 ??= n; openT = clamp((n - t0) / span); redraw();
-    if (openT > .55) hero.classList.add('lit');
-    if (openT < 1) requestAnimationFrame(f);
-    else document.body.classList.remove('locked');
-  }), wait);
-  setTimeout(() => doors.classList.add('gone'), calm ? 50 : 2750);
+/* swipe sideways or upwards: the camera follows the finger */
+let grab = null, moved = false;
+stage.addEventListener('pointerdown', e => { if (opened && e.isPrimary && !e.target.closest('.nav,.sound')) { grab = { x: e.clientX, y: e.clientY, cam, t: Date.now(), d: 0 }; moved = false; } });
+addEventListener('pointermove', e => {
+  if (!grab || !e.isPrimary) return; const dx = e.clientX - grab.x, dy = e.clientY - grab.y, d = Math.abs(dx) > Math.abs(dy) ? dx : dy;
+  if (!moved && Math.abs(d) < 8) return;
+  if (!moved) { moved = true; anim++; fetchScene(cur + 1); }
+  grab.d = d / stage.clientWidth; const raw = grab.cam - grab.d * .9; cam = clamp(raw, Math.max(0, cur - 1), Math.min(last, cur + 1)); place();
 });
+const drop = () => { if (!grab) return; const g = grab; grab = null; if (!moved) return; const fast = Math.abs(g.d) / Math.max(40, Date.now() - g.t) > .0005; go(Math.abs(g.d) > .22 || (fast && Math.abs(g.d) > .05) ? cur - Math.sign(g.d) : cur); };
+addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
+stage.addEventListener('click', e => { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
+
+/* ---- opening: flap lifts, envelope drops, gates swing, camera walks through ---- */
+const wait = ms => new Promise(r => setTimeout(r, calm ? 10 : ms));
+$('cover').addEventListener('click', async () => {
+  if (!busy) return; busy = false; music.start(); $('cover').classList.add('go'); fetchScene(1);
+  await wait(1500); flock(1); await wait(700); $('gate').classList.add('ajar'); await wait(900); $('cover').remove();
+  const g = $('gatebox'), T = calm ? 1 : 2900; let t0;
+  requestAnimationFrame(function f(n) {
+    t0 ??= n; const t = clamp((n - t0) / T), z = ease(t); g.style.transform = `scale(${1 + 1.55 * z})`; g.style.opacity = clamp((1 - t) / .22);
+    if (t > .6 && !opened) { opened = true; settle(0); }
+    if (t < 1) requestAnimationFrame(f); else { g.remove(); stage.classList.add('ready'); fetchScene(2); }
+  });
+});
+
+/* ---- air: drifting golden dust and white doves ---- */
+const air = $('air'), ax = air.getContext('2d'), dpr = Math.min(devicePixelRatio || 1, 2); let W, H, doves = [];
+const size = () => { W = air.width = stage.clientWidth * dpr; H = air.height = stage.clientHeight * dpr; }; size(); addEventListener('resize', size);
+const dust = Array.from({ length: 34 }, () => ({ x: Math.random(), y: Math.random(), r: .6 + Math.random() ** 3 * 3.2, v: .006 + Math.random() * .014, p: Math.random() * 6 }));
+function flock(dir) { if (!calm) doves = Array.from({ length: 3 }, (_, i) => ({ x: dir > 0 ? 1.08 + i * .13 : -.08 - i * .13, y: .47 + Math.random() * .11, v: -dir * (.52 + Math.random() * .12), p: Math.random() * 6, s: .8 + Math.random() * .4 })); }
+let was = 0;
+function drift(n) {
+  const dt = Math.min(.05, (n - was) / 1000); was = n; ax.clearRect(0, 0, W, H);
+  for (const d of dust) { d.y -= d.v * dt; d.x += Math.sin(n / 2600 + d.p) * .008 * dt; if (d.y < -.02) { d.y = 1.02; d.x = Math.random(); } const x = (((d.x - cam * (.12 + d.r * .05)) % 1) + 1) % 1; ax.globalAlpha = (.18 + .2 * Math.sin(n / 900 + d.p)) * (d.r > 2.2 ? .55 : 1.3); ax.fillStyle = '#ffe3b4'; ax.beginPath(); ax.arc(x * W, d.y * H, d.r * dpr, 0, 7); ax.fill(); }
+  for (const b of doves) {
+    b.x += b.v * dt; b.y -= .02 * dt; const s = 8.5 * dpr * b.s, f = Math.sin(n / 62 + b.p); ax.save(); ax.globalAlpha = .95; ax.translate(b.x * W, b.y * H + f * s * .18); ax.scale(b.v < 0 ? -1 : 1, 1); ax.shadowColor = '#0006'; ax.shadowBlur = 5 * dpr; ax.fillStyle = '#fffaf0';
+    ax.beginPath(); ax.moveTo(1.5 * s, -.1 * s); ax.quadraticCurveTo(.9 * s, -.5 * s, .3 * s, -.25 * s); ax.lineTo(-1.5 * s, -.1 * s); ax.lineTo(-1.35 * s, .22 * s); ax.quadraticCurveTo(.4 * s, .5 * s, 1.5 * s, -.1 * s); ax.fill();
+    ax.fillStyle = '#efe3cd'; ax.beginPath(); ax.moveTo(.55 * s, -.1 * s); ax.quadraticCurveTo(.2 * s, -1.5 * s * f, -.95 * s, -1.7 * s * f); ax.quadraticCurveTo(-.6 * s, -.5 * s * f, -.35 * s, .05 * s); ax.fill(); ax.restore();
+  }
+  doves = doves.filter(b => b.x > -.5 && b.x < 1.5); ax.globalAlpha = 1; requestAnimationFrame(drift);
+}
+if (!calm) requestAnimationFrame(drift);
 
 /* ---- music: a slow plucked melody in Mohanam (S R G P D), made in the browser ---- */
 const music = (() => {
@@ -117,59 +125,8 @@ const music = (() => {
   return { start };
 })();
 
-/* ---- scratch heart ---- */
-const heart = $('heart'), sc = $('scratch'), sx = sc.getContext('2d', { willReadFrequently: true }); let done = false, last = null;
-function foil() {
-  const w = sc.width = heart.clientWidth * dpr | 0, h = sc.height = heart.clientHeight * dpr | 0, k = w / 100;
-  sx.save(); sx.scale(k, k); sx.clip(new Path2D('M50 92C18 68 2 50 2 29 2 13 13 2 27 2c11 0 19 7 23 17C54 9 62 2 73 2c14 0 25 11 25 27 0 21-16 39-48 63z'));
-  const g = sx.createRadialGradient(44, 36, 3, 50, 42, 62); g.addColorStop(0, '#c3cba6'); g.addColorStop(.45, '#7e9163'); g.addColorStop(1, '#40582f');
-  sx.fillStyle = g; sx.fillRect(0, 0, 100, 94);
-  for (let i = 0; i < 1500; i++) { sx.fillStyle = `rgba(${Math.random() < .5 ? '255,252,228' : '35,54,24'},${Math.random() * .65})`; const r = Math.random() ** 3 * .55 + .1; sx.beginPath(); sx.arc(Math.random() * 100, Math.random() * 94, r, 0, 7); sx.fill(); }
-  sx.restore(); foil.total = solid();
-}
-function solid() { const d = sx.getImageData(0, 0, sc.width, sc.height).data; let n = 0; for (let i = 3; i < d.length; i += 64) if (d[i] > 90) n++; return n; }
-function reveal() {
-  if (done) return; done = true; heart.classList.add('done'); sc.tabIndex = -1; sc.setAttribute('aria-hidden', 'true');
-  $('scratchTitle').textContent = 'Our forever begins'; confetti();
-}
-const at = e => { const r = sc.getBoundingClientRect(); return [(e.clientX - r.left) * sc.width / r.width, (e.clientY - r.top) * sc.height / r.height]; };
-function rub(e) {
-  const p = at(e); sx.globalCompositeOperation = 'destination-out'; sx.lineWidth = sc.width * .17; sx.lineCap = sx.lineJoin = 'round';
-  sx.beginPath(); sx.moveTo(...(last || p)); sx.lineTo(p[0] + .01, p[1]); sx.stroke(); last = p;
-}
-sc.addEventListener('pointerdown', e => { if (done) return; sc.setPointerCapture(e.pointerId); last = null; rub(e); });
-sc.addEventListener('pointermove', e => { if (last && !done) rub(e); });
-['pointerup', 'pointercancel'].forEach(n => sc.addEventListener(n, () => { last = null; if (!done && solid() < foil.total * .55) reveal(); }));
-sc.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); reveal(); } });
-foil(); let fw = innerWidth; addEventListener('resize', () => { if (!done && innerWidth !== fw) { fw = innerWidth; foil(); } });
-
-function confetti() {
-  if (calm) return;
-  const c = $('confetti'), x = c.getContext('2d'), W = c.width = innerWidth * dpr, H = c.height = innerHeight * dpr, b = heart.getBoundingClientRect();
-  const col = ['#40582f', '#7e9163', '#b9c39a', '#d8b36c', '#dc9c8c', '#f0cdb8'], ox = (b.left + b.width / 2) * dpr, oy = (b.top + b.height * .4) * dpr;
-  const P = Array.from({ length: 130 }, (_, i) => { const a = Math.random() * 6.28, v = (140 + Math.random() * 520) * dpr; return { x: ox, y: oy, vx: Math.cos(a) * v * .75, vy: Math.sin(a) * v - 260 * dpr, r: (3 + Math.random() * 4) * dpr, a, w: 2 + Math.random() * 6, c: col[i % 6] }; });
-  let p0, t = 0;
-  requestAnimationFrame(function f(n) {
-    const dt = Math.min(.04, (n - (p0 ?? n)) / 1000); p0 = n; t += dt; x.clearRect(0, 0, W, H);
-    if (t > 4.5) return;
-    x.globalAlpha = clamp((4.5 - t) / 1.2);
-    for (const q of P) { q.vx *= 1 - 1.5 * dt; q.vy = q.vy * (1 - 1.5 * dt) + 420 * dpr * dt; q.x += q.vx * dt + Math.sin(t * q.w) * dpr * .6; q.y += q.vy * dt; q.a += q.w * dt; x.fillStyle = q.c; x.beginPath(); x.ellipse(q.x, q.y, q.r, q.r * (.25 + .6 * Math.abs(Math.cos(q.a))), q.a, 0, 7); x.fill(); }
-    requestAnimationFrame(f);
-  });
-}
-
 /* Android opens Google Calendar directly; everything else uses the .ics file */
 if (/Android/i.test(navigator.userAgent)) { const s = $('save'); s.target = '_blank'; s.rel = 'noopener'; s.href = 'https://calendar.google.com/calendar/render?' + new URLSearchParams({ action: 'TEMPLATE', text: 'Amitha & Harsha’s Wedding', dates: '20270211/20270212', location: 'Shibravyi Courtyard, Kanakapura Road, South Bangalore', details: 'Bring your entire family. Timings to be confirmed.\n' + location.href.split(/[?#]/)[0] }); }
-
-/* ---- carousel ---- */
-const reel = $('reel'), figs = [...reel.children], dots = $('dots'); let cur = 0, auto = !calm, seen = false;
-const go = i => reel.scrollTo({ left: figs[i].offsetLeft - figs[0].offsetLeft, behavior: calm ? 'auto' : 'smooth' });
-figs.forEach((f, i) => { const b = document.createElement('button'); b.setAttribute('aria-label', f.querySelector('h3').textContent); b.onclick = () => { auto = false; go(i); }; dots.append(b); });
-const mark = () => { cur = clamp(Math.round(reel.scrollLeft / (figs[1].offsetLeft - figs[0].offsetLeft)), 0, figs.length - 1); [...dots.children].forEach((b, i) => b.setAttribute('aria-current', i === cur)); };
-reel.addEventListener('scroll', mark, { passive: true }); mark();
-['pointerdown', 'wheel', 'keydown'].forEach(n => reel.addEventListener(n, () => auto = false, { passive: true }));
-new IntersectionObserver(([e]) => seen = e.isIntersecting, { threshold: .6 }).observe(reel);
-setInterval(() => { if (auto && seen && !document.hidden) go((cur + 1) % figs.length); }, 3800);
 
 /* ---- countdown ---- */
 const day = Date.parse('2027-02-11T00:00:00+05:30'), cells = $('count').querySelectorAll('b');
@@ -178,7 +135,5 @@ const day = Date.parse('2027-02-11T00:00:00+05:30'), cells = $('count').querySel
   [s / 86400, s / 3600 % 24, s / 60 % 60, s % 60].forEach((v, i) => cells[i].textContent = String(Math.floor(v)).padStart(2, '0'));
   setTimeout(tick, 1000 - Date.now() % 1000);
 })();
-
-const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
-document.querySelectorAll('.rise').forEach(e => io.observe(e));
+place(); settle(0);
 })();
