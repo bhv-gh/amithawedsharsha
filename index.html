@@ -92,9 +92,7 @@ button{font:inherit;cursor:pointer}
   background:radial-gradient(circle at 35% 30%,#f3cd72,#c9973f 58%,#96681f);
   box-shadow:0 14px 34px rgba(0,0,0,.4),inset 0 2px 6px rgba(255,255,255,.55),inset 0 -6px 12px rgba(90,50,0,.45);
   color:#5c1408;font-family:"Cormorant Garamond",serif;font-size:1.65rem;font-weight:600;
-  animation:pulse 2.6s ease-in-out infinite;
 }
-@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
 .openBtn{
   margin-top:22px;min-height:56px;padding:14px 34px;border-radius:999px;border:1px solid rgba(255,240,200,.75);
   background:linear-gradient(180deg,#fff3d6,#f3d9a4);color:#5c1408;font-weight:500;letter-spacing:.14em;
@@ -147,10 +145,8 @@ h2{font-size:clamp(2.1rem,7vw,3.1rem);margin:0 0 14px;text-align:center;color:va
 .hero h1{
   font-size:clamp(3.6rem,15vw,7rem);margin:.12em 0 .04em;color:var(--maroon-deep);
   text-shadow:0 2px 0 rgba(255,248,234,.65),0 18px 44px rgba(255,240,200,.75);
-  animation:floatNames 7s ease-in-out infinite;
 }
 .hero h1 .amp{font-style:italic;color:#a8741f;font-size:.7em}
-@keyframes floatNames{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
 .hero .when{font-family:"Cormorant Garamond",serif;font-size:clamp(1.5rem,5.4vw,2.15rem);color:#5c2417;margin:.25em 0 0;
   text-shadow:0 1px 16px rgba(255,248,234,.95)}
 .hero .where{letter-spacing:.2em;text-transform:uppercase;font-size:.82rem;color:#6d2c1c;margin:.7em 0 0;font-weight:500;
@@ -160,8 +156,7 @@ h2{font-size:clamp(2.1rem,7vw,3.1rem);margin:0 0 14px;text-align:center;color:va
   background:rgba(255,248,234,.72);padding:9px 20px 11px 24px;border-radius:24px;border:1px solid rgba(201,151,63,.55)}
 .scrollCue i{width:1px;height:30px;background:linear-gradient(180deg,transparent,#a8741f);position:relative;overflow:visible}
 .scrollCue i::after{content:"";position:absolute;left:50%;bottom:-1px;width:8px;height:8px;border-right:1.5px solid #a8741f;
-  border-bottom:1.5px solid #a8741f;transform:translateX(-50%) rotate(45deg);animation:cue 1.9s ease-in-out infinite}
-@keyframes cue{0%,100%{bottom:8px;opacity:.35}50%{bottom:-2px;opacity:1}}
+  border-bottom:1.5px solid #a8741f;transform:translateX(-50%) rotate(45deg)}
 
 /* reveal on scroll */
 .reveal{opacity:0;transform:translateY(38px);transition:opacity .9s ease,transform .9s cubic-bezier(.2,.7,.2,1)}
@@ -176,13 +171,11 @@ h2{font-size:clamp(2.1rem,7vw,3.1rem);margin:0 0 14px;text-align:center;color:va
 /* countdown sundial */
 .dial{position:relative;width:min(340px,82vw);margin:8px auto 0}
 .dial svg{width:100%;height:auto;display:block;overflow:visible}
-#needle{transform-origin:170px 170px;transition:transform 1s cubic-bezier(.34,1.4,.4,1)}
+#needle{transform-origin:170px 170px;transition:transform 1s ease}
 .countGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-width:520px;margin:-38px auto 0;position:relative}
 .countCell{background:rgba(255,252,244,.9);border:1px solid rgba(201,151,63,.5);border-radius:18px;padding:14px 4px 10px;text-align:center}
 .countCell b{display:block;font-family:"Cormorant Garamond",serif;font-weight:600;font-size:clamp(1.9rem,8vw,2.7rem);
   line-height:1;color:var(--maroon);font-variant-numeric:tabular-nums}
-.countCell b.tick{animation:tick .55s ease}
-@keyframes tick{0%{transform:translateY(-7px) scale(1.14);color:#a8741f}100%{transform:none}}
 .countCell span{font-size:.68rem;letter-spacing:.24em;text-transform:uppercase;color:var(--muted)}
 .countNote{text-align:center;color:var(--muted);margin:20px 0 0;font-size:.95rem}
 
@@ -560,12 +553,8 @@ footer{position:relative;z-index:1;text-align:center;padding:10px 20px calc(110p
           <div class="ans"><p>Bangalore in February is usually kind, warm in the day and mild by evening. A light layer or shawl for later in the day is a good idea, just in case the breeze picks up.</p></div>
         </details>
         <details>
-          <summary>Can I bring a plus one or my children?<span class="plus" aria-hidden="true">+</span></summary>
-          <div class="ans"><p>Please check with Harsha or Amitha first, so we can plan seating and food with everyone in mind. We would rather know than guess, and we will do our best to say yes.</p></div>
-        </details>
-        <details>
-          <summary>I have dietary requirements. What should I do?<span class="plus" aria-hidden="true">+</span></summary>
-          <div class="ans"><p>Just tell Harsha or Amitha when you next speak, or drop either of us a message. Allergies, preferences, anything at all, we would love to make sure there is plenty for you to enjoy.</p></div>
+          <summary>Can I bring my family?<span class="plus" aria-hidden="true">+</span></summary>
+          <div class="ans"><p>Please do. This invitation is for your entire family, so bring your parents, your children, your grandparents, everyone. In India a wedding is a family celebration, and the more of your family we get to meet, the happier we will be. No need to ask us first, just bring them along.</p></div>
         </details>
         <details>
           <summary>When do the celebrations start?<span class="plus" aria-hidden="true">+</span></summary>
@@ -580,8 +569,8 @@ footer{position:relative;z-index:1;text-align:center;padding:10px 20px calc(110p
     <div class="wrap panel reveal">
       <p class="kicker">One last thing</p>
       <h2>RSVP?</h2>
-      <p class="joke">Who in India really asks for RSVP? <em>Just come.</em> Bring your appetite, your dancing shoes, and that one aunty who will ask when the food is ready.</p>
-      <p class="small">No forms, no deadlines, no fuss. If you are reading this, you are family to us, and there will be a seat, a plate, and a very big hug waiting for you in the courtyard.</p>
+      <p class="joke">Who in India really asks for RSVP? <em>Just come.</em> Bring your entire family, your appetite, your dancing shoes, and that one aunty who will ask when the food is ready.</p>
+      <p class="small">No forms, no deadlines, no fuss, and no counting heads. If you are reading this, you and your whole family are invited, and there will be seats, plates, and very big hugs waiting for all of you in the courtyard.</p>
       <p class="sign">With all our love, Harsha &amp; Amitha</p>
     </div>
   </section>
@@ -796,9 +785,6 @@ function setNum(node, key, value){
   var text = String(value);
   if (prev[key] !== text){
     node.textContent = text;
-    if (prev[key] !== undefined && !reduced){
-      node.classList.remove("tick"); void node.offsetWidth; node.classList.add("tick");
-    }
     prev[key] = text;
   }
 }
