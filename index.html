@@ -179,7 +179,7 @@ document.querySelectorAll('.t').forEach(t=>{const lines=t.innerHTML.split('<br>'
  lines.forEach((l,i)=>{i&&v.append(document.createElement('br'));for(const ch of l){const c=document.createElement('span');c.className='ch';c.textContent=ch;v.append(c)}});
  t.replaceChildren(s,v)});
 const scenes=[...document.querySelectorAll('.sc')].map(el=>{const items=[];let w=0;
- el.querySelectorAll('[data-l]').forEach(l=>{if(l.closest('.a'))return;const ch=[...l.querySelectorAll('.ch')];if(ch.length){ch.forEach(c=>{items.push({c,a:w,b:w+1.6});w+=1});w+=2}else{items.push({l,a:w,b:w+5});w+=4}});
+ el.querySelectorAll('[data-l]').forEach(l=>{if(l.closest('.a'))return;const ch=[...l.querySelectorAll('.ch')];if(ch.length){ch.forEach(c=>{items.push({c,a:w,b:w+1.6});w+=1});w+=2}else{const n=l.querySelectorAll('br').length+1;items.push({l,a:w,b:w+3+3*n});w+=2+3*n}});
  const n=el.querySelectorAll('.qa').length,faq=[...el.querySelectorAll('.qa')].map((e,i)=>({btn:e.querySelector('button'),box:e.querySelector('.a'),l:e.querySelector('.a>*'),a:.32+i*.5/n,b:.32+(i+.7)*.5/n}));
  return{el,items,faq,total:w+2,art:[...el.querySelectorAll('.art')].map(e=>({e,m:JSON.parse(e.dataset.m)})),p:0}});
 const first=scenes[0],last=scenes.at(-1),lv=id=>[...$(id).querySelectorAll('.leaf')],A=lv('open'),Z=lv('close');
@@ -215,42 +215,51 @@ function frame(n){const dt=Math.min(.25,(n-was)/1000);was=n;now=n;
  for(const s of scenes){const t=target(s),vis=scrollY+vh*1.1>s.top&&scrollY<s.top+s.len+vh*1.15;if(vis){s.p=s.seen?s.p+(t-s.p)*(1-Math.exp(-dt*11)):t;if(Math.abs(t-s.p)<.0004)s.p=t;s.seen=true;paint(s)}else if(s.seen||!shown){s.p=t;paint(s);s.seen=false}}
  shown=true;requestAnimationFrame(frame)}
 scenes.forEach(s=>s.faq.forEach(q=>q.btn.onclick=()=>{const t=io(clamp((s.p-q.a)/(q.b-q.a)));q.was=t>.5?1:0;q.force=q.k>.5?0:1;calm&&paint(s)}));
-// ---- one swipe, one page. Each page has a resting place where everything on it has appeared.
-// A flick goes to the next one and no further; a slow drag follows the finger. The page moves itself, so no momentum can run past
-let stops=[0],ride=null;const main=document.querySelector('main'),end=()=>document.documentElement.scrollHeight-innerHeight,shut=()=>!calm&&scrollY<4;
-function rests(){stops=[0,...scenes.slice(calm?1:0).map(s=>{const lead=s===first?0:vh*.45;return Math.round(calm?s.top:s.top+(s===last?.64:.9)*(s.len+lead)-lead)}),end()].filter((y,i,a)=>!i||y>a[i-1]+2)}
-const near=(y,d)=>d>0?stops.find(s=>s>y+6)??end():stops.findLast(s=>s<y-6)??0;
+// ---- each page fills in over three swipes. A flick goes on to the next part of the text, always at the end of a line,
+// so it can never run past a page; a slow drag follows the finger. The page moves itself, so there is no momentum to overshoot.
+// steps: every stop going forward; full: each page with everything on it
+let steps=[0],full=[0],ride=null;const main=document.querySelector('main'),end=()=>document.documentElement.scrollHeight-innerHeight,shut=()=>!calm&&scrollY<4;
+function rests(){steps=[0];full=[0];
+ for(const s of scenes){const lead=s===first?0:vh*.45,y=p=>Math.round(s.top+(s===last?p*.66:s===first?.32+.6*p:p)*(s.len+lead)-lead);
+  if(calm){if(s!==first)for(const a of[steps,full])a.push(s.top);continue}
+  let at;if(s.faq.length)at=s.faq.slice(0,-1).map(q=>q.b+.012);
+  else{const ends=[];// where each line of text is completely written
+   for(const i of s.items){if(i.c){ends.t=i.b;continue}if(ends.t){ends.push(ends.t);ends.t=0}const L=Math.max(1,Math.round(i.l.offsetHeight/parseFloat(getComputedStyle(i.l).lineHeight)||1)),n=i.l.classList.contains('ev')?1:i.l.classList.contains('pair')?2:L;for(let m=1;m<=n;m++)ends.push(i.a+(i.b-i.a)*(m===n?1:1-(1-m/n)/1.06))}
+   if(ends.t)ends.push(ends.t);at=[1,2].map(k=>.122+.62*ends[Math.ceil(ends.length*k/3)-1]/s.total)}
+  const v=[...at.map(p=>Math.max(y(p),s.top)),y(s===first?.97:s===last?.97:.9)];steps.push(...v);full.push(v[2])}
+ for(const a of[steps,full])if(a.at(-1)<end()-2)a.push(end())}
+const next=(L,y)=>L.find(s=>s>y+6)??end(),back=y=>full.findLast(s=>s<y-6)??0,near=(y,d)=>d>0?next(steps,y):back(y);
 const halt=()=>{ride=null};
 function glide(to,ms){const r=ride={from:scrollY,to,d:Math.sign(to-scrollY),k:0};let t0;requestAnimationFrame(function f(n){if(ride!==r)return;t0??=n;r.k=clamp((n-t0)/ms);const e=r.k<.5?4*r.k**3:1-(2-2*r.k)**3/2;scrollTo(0,r.from+(to-r.from)*(ms>3000?io(r.k):.35*out(r.k)+.65*e));r.k<1?requestAnimationFrame(f):ride=null})}
 const pace=to=>clamp(500+Math.abs(to-scrollY)/vh*480,450,1700);
-// where a new swipe may go: a second flick while still moving counts as one page more
+// where a new swipe may go: a second flick while still moving counts as one part more
 const aim=(y,d,was)=>was&&was.d===d&&was.k>.3?near(was.to,d):was&&was.d===d?was.to:near(y,d);
 let drag=null;
 main.addEventListener('touchstart',e=>{if(e.touches.length>1){drag=null;return}const t=e.touches[0];drag={y:t.clientY,x:t.clientX,s:scrollY,was:ride,shut:shut(),log:[[e.timeStamp,t.clientY]],t0:e.timeStamp,on:false};halt()},{passive:true});
 main.addEventListener('touchmove',e=>{if(!drag||e.touches.length>1){drag=null;return}if(e.cancelable)e.preventDefault();const t=e.touches[0],dy=drag.y-t.clientY;if(!drag.on&&Math.abs(dy)<6)return;drag.on=true;drag.log.push([e.timeStamp,t.clientY]);if(drag.log.length>6)drag.log.shift();
- const lo=near(drag.s,-1),hi=near(drag.s,1);scrollTo(0,clamp(drag.s+dy,lo,hi))},{passive:false});
+ const lo=back(drag.s),hi=next(steps,drag.s);scrollTo(0,clamp(drag.s+dy,lo,hi))},{passive:false});
 function drop(e){const g=drag;drag=null;if(!g)return;if(!g.on){if(g.was&&e.type==='touchend')glide(g.was.to,pace(g.was.to));return}
  const b=g.log.at(-1),L=g.log.filter(l=>b[0]-l[0]<120),a=L[0],all=(g.y-b[1])/Math.max(1,b[0]-g.t0),held=e.timeStamp-b[0]>140&&b[0]-g.t0>140;
  // speed at the end of the swipe; a busy phone may report only a point or two, so a short swipe also counts as a whole
  let v=L.length>1?(a[1]-b[1])/Math.max(1,b[0]-a[0]):0;if(b[0]-g.t0<350&&Math.abs(all)>Math.abs(v))v=all;if(held)v=0;const d=Math.sign(v);
  if(g.shut&&g.y-g.log.at(-1)[1]>14){$('hint').click();return}
- if(Math.abs(v)>.35){const to=aim(g.s,d,g.was);glide(to,pace(to))}else if(Math.abs(v)>.05)glide(clamp(scrollY+v*260,near(g.s,-1),near(g.s,1)),420)}
+ if(Math.abs(v)>.35){const to=aim(g.s,d,g.was);glide(to,pace(to))}else if(Math.abs(v)>.05)glide(clamp(scrollY+v*260,back(g.s),next(steps,g.s)),420)}
 main.addEventListener('touchend',drop);main.addEventListener('touchcancel',drop);
-// wheel and trackpad: one push, with all its momentum, also stops at the next page
+// wheel and trackpad: one push, with all its momentum, also stops at the next part
 let push=null;
 main.addEventListener('wheel',e=>{if(e.ctrlKey||!e.deltaY)return;e.preventDefault();const dy=e.deltaY*(e.deltaMode===1?32:e.deltaMode===2?vh:1),d=Math.sign(dy),n=e.timeStamp,m=Math.abs(dy);
- if(!push||n-push.t>150||d!==push.d||push.stuck&&n-push.stuck>300&&m>40&&push.low<m*.35){const y=push&&n-push.t<150&&d===push.d?push.to:scrollY;push={d,lim:near(y,d),to:y,low:1e9,stuck:0}}
+ if(!push||n-push.t>150||d!==push.d||push.stuck&&n-push.stuck>200&&m>30&&push.low<m*.35){const y=push&&n-push.t<150&&d===push.d?push.to:scrollY;push={d,lim:near(y,d),to:y,low:1e9,stuck:0}}
  halt();push.t=n;if(push.stuck)push.low=Math.min(push.low,m);const to=d>0?Math.min(push.lim,push.to+dy):Math.max(push.lim,push.to+dy);if(to===push.lim)push.stuck||=n;push.to=to;
  if(!push.run){const p=push;p.run=true;requestAnimationFrame(function f(){if(push!==p||ride||drag){p.run=false;return}const g=p.to-scrollY;if(Math.abs(g)<1.2){scrollTo(0,p.to);p.run=false;return}scrollTo(0,scrollY+(Math.abs(g*.2)<1?Math.sign(g):g*.2));requestAnimationFrame(f)})}},{passive:false});
 addEventListener('keydown',halt);
 const still=()=>scenes.forEach(s=>{s.p=1;paint(s)});
 addEventListener('resize',()=>{if(innerWidth===lastW&&Math.abs(innerHeight-vh)<140)return;measure();rests();calm&&still()});
-measure();rests();calm?still():requestAnimationFrame(frame);
+measure();rests();document.fonts.ready.then(rests);calm?still():requestAnimationFrame(frame);
 // a tap anywhere on the shut doors opens them
 first.el.addEventListener('click',e=>{if(shut()&&!e.target.closest('button'))$('hint').click()});
 // the shut doors at the end look the same as at the start, so this jump is seamless
 $('again').onclick=()=>{halt();push=null;scrollTo(0,0);$('hint').focus({preventScroll:true})};
-$('hint').onclick=()=>glide(stops[1],4200);
+$('hint').onclick=()=>glide(steps[1],3600);
 if(/Android/i.test(navigator.userAgent))document.querySelectorAll('[data-cal]').forEach(a=>{const e=EVENTS[a.dataset.cal];a.removeAttribute('download');a.target='_blank';a.rel='noopener';a.href='https://calendar.google.com/calendar/render?'+new URLSearchParams({action:'TEMPLATE',text:e.title,dates:e.start+'/'+e.end,location:e.place,details:e.note})});
 /* the invite's music: music.m4a, looped without a gap. Browsers only allow sound after a tap, or a swipe that does not scroll the page */
 (() => {
