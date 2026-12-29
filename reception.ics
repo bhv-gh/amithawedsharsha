@@ -1,0 +1,17 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Amitha and Harsha//Wedding//EN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:reception-day@amithawedsharsha
+DTSTAMP:20261229T000000Z
+DTSTART;VALUE=DATE:20270214
+DTEND;VALUE=DATE:20270215
+TRANSP:TRANSPARENT
+SUMMARY:Amitha & Harsha's Reception
+LOCATION:A1 Convention Hall\, Grand Trunk Road\, Srinivasarao Pet\, Guntu
+ r\, Andhra Pradesh 522004\, India
+URL:https://bhv-gh.github.io/amithawedsharsha/
+END:VEVENT
+END:VCALENDAR

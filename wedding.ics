@@ -1,15 +1,18 @@
 BEGIN:VCALENDAR
 VERSION:2.0
 PRODID:-//Amitha and Harsha//Wedding//EN
+CALSCALE:GREGORIAN
 METHOD:PUBLISH
 BEGIN:VEVENT
-UID:amitha-harsha-20270211@bhv-gh.github.io
-DTSTAMP:20261227T000000Z
+UID:wedding-day@amithawedsharsha
+DTSTAMP:20261229T000000Z
 DTSTART;VALUE=DATE:20270211
 DTEND;VALUE=DATE:20270212
+TRANSP:TRANSPARENT
 SUMMARY:Amitha & Harsha's Wedding
-LOCATION:Shibravyi Courtyard\, Kanakapura Road\, South Bangalore
-DESCRIPTION:Bring your entire family. Timings to be confirmed.
+LOCATION:Shibravyi Courtyard\, Nagegowdanapalya\, Badamanavarathekaval\, 
+ Kanakapura Road\, Bangalore\, Karnataka 560109\, India
+DESCRIPTION:Muhurtham at 12:44 PM (Abhijit Lagnam).
 URL:https://bhv-gh.github.io/amithawedsharsha/
 END:VEVENT
 END:VCALENDAR
