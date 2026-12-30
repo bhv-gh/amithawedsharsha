@@ -247,7 +247,7 @@ function frame(n){const dt=Math.min(.25,(n-was)/1000);was=n;now=n;
  const y=at();place(y);show('hint',clamp(1-y/(vh*.12)));show('more',clamp((end()-y)/(vh*.2)));
  // left partway through a line: carry on, the way the guest was going, to where that line is complete
  if(Math.abs(y-seenY)>.5){dir=Math.sign(y-seenY);seenY=y;restAt=n}else if(!ride&&!drag&&n-restAt>200&&!rows.some(r=>Math.abs(r-y)<3)){const to=dir>0?rows.find(r=>r>y):rows.findLast(r=>r<y);if(to!=null)glide(to,clamp(350+Math.abs(to-y)/vh*650,380,1200));restAt=n+1e3}
- hintOn(n,y);shown=true;requestAnimationFrame(frame)}
+ autoOn(n,y);shown=true;requestAnimationFrame(frame)}
 // ---- each page fills in over three swipes and empties again on the way back. A flick goes on to the next part of the text,
 // so it can never run past a page; a slow drag follows the finger. The page moves itself, so there is no momentum to overshoot.
 // rows: every place where a line has just been completed; steps: the stops a flick makes going forward; full: each page with everything on it
@@ -262,16 +262,14 @@ function rests(){rows=[0];steps=[0];full=[0];
 // a stop only a few pixels off does not count, or the swipe would seem to do nothing
 const next=(L,y)=>L.find(s=>s>y+vh*.06)??end(),back=y=>steps.findLast(s=>s<y-vh*.06)??0,near=(y,d)=>d>0?next(steps,y):back(y),far=(y,d)=>d>0?end():0;
 const halt=()=>{ride=null};
-// ---- for guests who do not know there is more: after their first scroll, 3 seconds of stillness brings the next line by itself.
-// On a complete page the next one only peeks in and slips back, so nothing being read is ever taken away.
-// It stops for good once the guest has scrolled a few times, and peeks at most three times on any page
-const STILL=3000,LEARNT=4;let moves=0,calmAt=0,calmY=-1,peekAt=-1,peeks=0;const stir=()=>calmAt=now;
+// ---- the invite carries on by itself: after the guest's first scroll, 3 seconds of stillness sets it scrolling on, page after page, to the end.
+// Any touch, wheel or key stops it at once and it waits for stillness again. A page with a lot to read is held a little longer
+const STILL=3000,WORD=200;let moves=0,calmAt=0,calmY=-1,took=0;const stir=()=>{calmAt=now;took=0};
 for(const e of['touchstart','touchmove','wheel','keydown','pointerdown','click'])addEventListener(e,stir,{passive:true,capture:true});document.addEventListener('visibilitychange',stir);
-function hintOn(n,y){if(ride||drag||push?.run||closing||Math.abs(y-calmY)>.5||document.hidden||document.querySelector('dialog[open]')){calmY=y;calmAt=n;return}
- if(!moves||moves>=LEARNT||y<4||y>end()-4||n-calmAt<STILL)return;calmAt=n;
- if(!full.some(f=>Math.abs(f-y)<4)){const to=rows.find(r=>r>y+3);if(to!=null)glide(to,900);return}
- if(peekAt!==y){peekAt=y;peeks=0}if(peeks++<3)peek(y)}
-function peek(y){const s=scenes.findLast(s=>s.top<=y+2),far=s.top+s.len-y+tall*.16,r=ride={from:y,to:y,d:0,k:0};let t0;requestAnimationFrame(function f(n){if(ride!==r)return;t0??=n;r.k=clamp((n-t0)/1900);go(y+far*io(clamp(r.k<.6?r.k/.42:(1-r.k)/.4)));r.k<1?requestAnimationFrame(f):ride=null})}
+function autoOn(n,y){if(ride||drag||push?.run||closing||Math.abs(y-calmY)>.5||document.hidden||document.querySelector('dialog[open]')){calmY=y;calmAt=n;return}
+ if(!moves||y<4||y>end()-4)return;const k=full.findIndex(f=>Math.abs(f-y)<4),words=k>0&&scenes[k-1]?[...scenes[k-1].el.querySelectorAll('.text')].reduce((m,e)=>m+e.innerText.trim().split(/\s+/).length,0):0;
+ if(n-calmAt<clamp(words*WORD-took,STILL,7000))return;
+ const to=full.find(f=>f>y+4)??end(),ms=clamp((to-y)/vh*3200,1800,9000);took=ms;glide(to,ms);if(ride)ride.auto=true}
 function glide(to,ms){const r=ride={from:at(),to,d:Math.sign(to-at()),k:0};let t0;requestAnimationFrame(function f(n){if(ride!==r)return;t0??=n;r.k=clamp((n-t0)/ms);const e=r.k<.5?4*r.k**3:1-(2-2*r.k)**3/2;go(r.from+(to-r.from)*(ms>3000?io(r.k):.35*out(r.k)+.65*e));r.k<1?requestAnimationFrame(f):ride=null})}
 // the doors always open at the birds' own pace, however they were set going
 const OPEN=3600,open=()=>{const to=steps[1];glide(to,Math.max(500,OPEN*(1-at()/to)));if(ride)ride.open=true};
@@ -280,7 +278,7 @@ const pace=to=>clamp(500+Math.abs(to-at())/vh*480,450,1700);
 const aim=(y,d,was)=>was&&was.d===d&&was.k>.3?near(was.to,d):was&&was.d===d?was.to:near(y,d);
 const quick=(g,n,y)=>n-g.t0<260||Math.abs(g.y-y)/(n-g.t0)>(slide?.8*Math.min(1,vh/1100):.8);// px per ms over the whole swipe
 const inside=e=>!e.target.closest?.('dialog');
-addEventListener('touchstart',e=>{if(e.touches.length>1||!inside(e)){drag=null;return}const t=e.touches[0];drag={y:t.clientY,s:at(),at:at(),py:t.clientY,was:ride,shut:shut(),log:[[e.timeStamp,t.clientY]],t0:e.timeStamp,on:false,fast:true};halt()},{passive:true});
+addEventListener('touchstart',e=>{if(e.touches.length>1||!inside(e)){drag=null;return}const t=e.touches[0];drag={y:t.clientY,s:at(),at:at(),py:t.clientY,was:ride?.auto?null:ride,shut:shut(),log:[[e.timeStamp,t.clientY]],t0:e.timeStamp,on:false,fast:true};halt()},{passive:true});
 addEventListener('touchmove',e=>{if(!drag||e.touches.length>1){drag=null;return}if(e.cancelable)e.preventDefault();const g=drag,t=e.touches[0];if(!g.on&&Math.abs(g.y-t.clientY)<6)return;g.on=true;g.log.push([e.timeStamp,t.clientY]);if(g.log.length>6)g.log.shift();
  // a quick flick is held to the next part; once the finger is clearly dragging, it moves freely
  g.fast=quick(g,e.timeStamp,t.clientY);const lim=g.fast?near:far;g.at=clamp(g.at+g.py-t.clientY,lim(g.s,-1),Math.max(g.at,lim(g.s,1)));g.py=t.clientY;go(g.at)},{passive:false});
