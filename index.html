@@ -10,8 +10,8 @@
 <meta property="og:site_name" content="Amitha &amp; Harsha">
 <meta property="og:title" content="Amitha &amp; Harsha: Wedding Invitation, 11 February 2027">
 <meta property="og:description" content="Thursday, 11 February 2027, Shibravyi Courtyard, Kanakapura Road, Bangalore. Reception: Sunday, 14 February 2027, A1 Convention Hall, Guntur.">
-<meta property="og:url" content="https://bhv-gh.github.io/amithawedsharsha/">
-<meta property="og:image" content="https://bhv-gh.github.io/amithawedsharsha/assets/share-invite-2.jpg">
+<meta property="og:url" content="https://amiharsha.in/">
+<meta property="og:image" content="https://amiharsha.in/assets/share-invite-2.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Amitha and Harsha, 11 February 2027, Shibravyi Courtyard, Bangalore">
@@ -189,7 +189,10 @@ body{touch-action:pinch-zoom}
 <dialog class="cal" id="cal-reception" aria-labelledby="ct-reception"><h2 id="ct-reception">Save the reception</h2><p>Sunday, 14 February 2027, full day</p>
 <a target="_blank" rel="noopener" href="https://calendar.google.com/calendar/render?action=TEMPLATE&amp;text=Amitha+%26+Harsha%27s+Reception&amp;dates=20270214%2F20270215&amp;location=A1+Convention+Hall%2C+Grand+Trunk+Road%2C+Srinivasarao+Pet%2C+Guntur%2C+Andhra+Pradesh+522004%2C+India">Google Calendar</a><a href="reception.ics">Apple Calendar</a><form method="dialog"><button>Close</button></form></dialog>
 <script>(()=>{const MUSIC_FILE='art/music.92787171.js';
-const BIRD={"body":"art/dBody.b8256e4f.webp","wing":"art/dWing.40b36bba.webp","back":"art/dBack.938a0918.webp"};
+const MUSIC_LONG='art/music.d86c7577.m4a';const BIRD={"body":"art/dBody.b8256e4f.webp","wing":"art/dWing.40b36bba.webp","back":"art/dBack.938a0918.webp"};
+// a refresh always starts at the doors, never where the guest had got to
+if('scrollRestoration'in history)history.scrollRestoration='manual';scrollTo(0,0);let touched=false;for(const e of['touchstart','wheel','keydown','pointerdown'])addEventListener(e,()=>touched=true,{once:true,passive:true,capture:true});
+addEventListener('load',()=>{if(!touched&&!slide&&scrollY)scrollTo(0,0)});
 const $=i=>document.getElementById(i),clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),io=t=>t*t*(3-2*t),out=t=>1-(1-t)**3;
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;if(calm)document.documentElement.classList.add('calm');
 document.querySelectorAll('[data-same]').forEach(e=>e.src=document.querySelector(e.dataset.same).src);
@@ -355,34 +358,33 @@ function doors(l,d,id){const box=$(id),S=scenesOf[id]??={box,cv:box.querySelecto
   c.rotate((held?-.1-strain*.3:-.1+Math.sin(fly*Math.PI)*.16)+beat*.025);c.scale(.86,.86);
   const wing=(im,ph,x,y,a)=>{const z=Math.sin(ph),up=z*.7+.32;c.save();c.translate(x,y);c.rotate(a-Math.cos(ph)*.2-z*.08);c.scale(1,up);c.drawImage(im,-84,-110,120,120);c.restore()};
   wing(bird.back,b.ph-.35,-52,2,.3);c.drawImage(bird.body,-153,-40,170,100);wing(bird.wing,b.ph,-62,6,0);c.restore()}}
-/* the invite's music: music.m4a, looped without a gap. Browsers only allow sound after a tap, or a swipe that does not scroll the page */
+/* the invite's music: music.m4a, looped without a gap. Browsers only allow sound after a tap, or a swipe that does not scroll the page.
+   iPhones and iPads are stricter: a swipe never counts there, but an ordinary player may start at the moment the finger lands. So they get
+   music-long.m4a, the same tune several times over (already at the right loudness, which pages cannot set there), in such a player */
 (() => {
   let ac, vol, on = false, loading, want = false; // want: the guest has it on, even if the phone has cut the sound for now
   const b = $('sound');
+  const apple = /iP(hone|ad|od)/.test(navigator.userAgent) || /Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1;
+  let el, asked = false; if (apple) { el = new Audio(MUSIC_LONG); el.loop = true; el.preload = 'auto'; }
   // the tune is a file of its own, fetched once the first page is there, or at once if the guest is quicker
   let got; const tune = () => got ??= window.MUSIC ? Promise.resolve(MUSIC) : new Promise((ok, no) => { const s = document.createElement('script'); s.src = MUSIC_FILE; s.onload = () => ok(MUSIC); s.onerror = () => { got = null; no(); }; document.head.append(s); });
-  document.readyState === 'complete' ? tune().catch(() => {}) : addEventListener('load', () => tune().catch(() => {}));
-  // iPhones and iPads mute this kind of sound while in silent mode, though the button would say it is playing. Asking to be treated like a music player
-  // keeps it audible. Before iOS 16.4 the way to ask is a silent recording playing alongside
-  const apple = /iP(hone|ad|od)/.test(navigator.userAgent) || /Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1; let hush;
-  const aloud = yes => { try {
-    if (navigator.audioSession) navigator.audioSession.type = yes ? 'playback' : 'auto';
-    else if (apple) { if (!hush) { const n = 8000, w = new DataView(new ArrayBuffer(44 + n)), t = (o, x) => [...x].forEach((c, i) => w.setUint8(o + i, c.charCodeAt(0))); t(0, 'RIFF'); w.setUint32(4, 36 + n, true); t(8, 'WAVEfmt '); w.setUint32(16, 16, true); w.setUint16(20, 1, true); w.setUint16(22, 1, true); w.setUint32(24, 8000, true); w.setUint32(28, 8000, true); w.setUint16(32, 1, true); w.setUint16(34, 8, true); t(36, 'data'); w.setUint32(40, n, true); for (let i = 0; i < n; i++) w.setUint8(44 + i, 128); hush = new Audio(URL.createObjectURL(new Blob([w.buffer], { type: 'audio/wav' }))); hush.loop = true; } yes ? hush.play().catch(() => {}) : hush.pause(); }
-  } catch { /* plays as the phone sees fit */ } };
+  apple || (document.readyState === 'complete' ? tune().catch(() => {}) : addEventListener('load', () => tune().catch(() => {})));
   const load = async () => {
     ac = new (window.AudioContext || webkitAudioContext)(); vol = ac.createGain(); vol.gain.value = 0; vol.connect(ac.destination);
     const bin = atob(await tune()), a = new Uint8Array(bin.length); for (let i = 0; i < a.length; i++) a[i] = bin.charCodeAt(i);
     const s = ac.createBufferSource(); s.buffer = await new Promise((ok, no) => ac.decodeAudioData(a.buffer, ok, no)); s.loop = true; s.connect(vol); s.start();
   };
   const show = () => { $('soundText').textContent = on ? 'Stop music' : 'Play music'; b.dataset.playing = on; };
-  const fade = () => vol.gain.setTargetAtTime(on ? .55 : 0, ac.currentTime, on ? .5 : .12);
-  const off = () => { on = want = false; show(); fade(); setTimeout(() => { if (!on) { ac.suspend(); aloud(false); } }, 600); };
+  const fade = () => el || vol.gain.setTargetAtTime(on ? .55 : 0, ac.currentTime, on ? .5 : .12);
+  const off = () => { on = want = false; show(); if (el) { el.pause(); return; } fade(); setTimeout(() => { if (!on) { ac.suspend(); } }, 600); };
   // It starts by itself at the first scroll. Where the browser blocks that, the next tap or key starts it instead
-  const EV = ['scroll', 'wheel', 'touchend', 'pointerdown', 'pointerup', 'click', 'keydown'];
+  const EV = [...(apple ? ['touchstart'] : []), 'scroll', 'wheel', 'touchend', 'pointerdown', 'pointerup', 'click', 'keydown'];
   const done = () => { EV.forEach(e => removeEventListener(e, auto, true)); b.classList.remove('ask'); };
-  const begin = () => { if (on || ac?.state !== 'running') return; on = want = true; done(); show(); fade(); };
+  const begin = () => { if (on || (el ? el.paused : ac?.state !== 'running')) return; on = want = true; done(); show(); fade(); };
   function play() {
-    try { aloud(true); loading ??= load(); loading.catch(() => { loading = null; const old = ac; ac = null; old?.close?.().catch(() => {}); }); ac.resume().then(() => loading).then(begin, () => {}); } catch { done(); /* the invitation works fine in silence */ }
+    // one request at a time: a later part of the same swipe would only be refused
+    if (el) { if (asked) return; asked = true; if (el.error) el.load(); el.play().then(() => { asked = false; begin(); }, () => { asked = false; }); return; }
+    try { loading ??= load(); loading.catch(() => { loading = null; const old = ac; ac = null; old?.close?.().catch(() => {}); }); ac.resume().then(() => loading).then(begin, () => {}); } catch { done(); /* the invitation works fine in silence */ }
   }
   let tried = false;
   function auto(e) { const ua = navigator.userActivation; if (ua && !ua.hasBeenActive && (e.type === 'wheel' || e.type === 'scroll')) b.classList.add('ask'); // blocked on a computer until a click: draw the eye to the button
@@ -394,8 +396,8 @@ function doors(l,d,id){const box=$(id),S=scenesOf[id]??={box,cv:box.querySelecto
   b.addEventListener('click', () => { done(); on ? off() : play(); });
   // Quiet while the guest is in another tab or app, and back on when they return. Some phones refuse to restart sound by themselves:
   // then the button says so and the next touch anywhere brings it back
-  const check = () => { if (!want || document.hidden) return; if (ac.state === 'running') { on = true; b.classList.remove('ask'); show(); fade(); } else if (on || !b.classList.contains('ask')) { on = false; show(); b.classList.add('ask'); arm(); } };
-  const back = () => { if (!ac || !want) return; if (document.hidden) { hush?.pause(); ac.suspend().catch(() => {}); return; } aloud(true); ac.resume().then(check, () => {}); setTimeout(check, 400); };
+  const check = () => { if (!want || document.hidden) return; if (el ? !el.paused : ac.state === 'running') { on = true; b.classList.remove('ask'); show(); fade(); } else if (on || !b.classList.contains('ask')) { on = false; show(); b.classList.add('ask'); arm(); } };
+  const back = () => { if (!want) return; if (document.hidden) { el ? el.pause() : ac.suspend().catch(() => {}); return; } (el ? el.play() : ac.resume()).then(check, () => {}); setTimeout(check, 400); };
   document.addEventListener('visibilitychange', back); addEventListener('pageshow', back); addEventListener('focus', back);
 })();
 })()</script>
