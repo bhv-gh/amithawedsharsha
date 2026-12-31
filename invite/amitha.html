@@ -181,7 +181,7 @@ body{touch-action:pinch-zoom}
 <img decoding="sync" fetchpriority="low" class="art" data-n="serveArm" alt="" src="/art/serveArm.08070a10.webp" width="150" height="130" style="--x:262;--y:764;--w:150" data-m='{"x":-60,"a":0,"b":0.3,"idle":"serve"}'></div><img decoding="sync" fetchpriority="low" class="ring" alt="" src="/art/ring9.e63a339b.webp">
 <div class="text" style="--top:326"><h2 class="t "  style="font-weight:400" data-l>RSVP?</h2><p class="p "  style="font-weight:400" data-l>Who in India really asks for RSVP? Just come. Bring your entire family, your appetite, and the cousin who is always “five minutes away”.</p></div></div>
 </div></section>
-<section class="sc mar" id="f10" aria-label="Blessings only" style="--len:1.5"><div class="stage"><img decoding="sync" fetchpriority="low" class="wall" alt="" width="1080" height="2580" src="/art/wall10.c39036ad.webp"><img decoding="sync" fetchpriority="low" class="cap" alt="" width="1080" height="54" src="/art/cap10.3469cfe1.webp"><img decoding="sync" fetchpriority="low" class="cap b" alt="" src="/art/cap10.3469cfe1.webp">
+<section class="sc mar" id="f10" aria-label="Blessings only" style="--len:2.25"><div class="stage"><img decoding="sync" fetchpriority="low" class="wall" alt="" width="1080" height="2580" src="/art/wall10.c39036ad.webp"><img decoding="sync" fetchpriority="low" class="cap" alt="" width="1080" height="54" src="/art/cap10.3469cfe1.webp"><img decoding="sync" fetchpriority="low" class="cap b" alt="" src="/art/cap10.3469cfe1.webp">
 <div class="card"><div class="open" style="clip-path:url(#c10)"><img decoding="sync" fetchpriority="low" class="art" data-n="petals" alt="" src="/art/petals.b8b62b74.webp" width="420" height="170" style="--x:150;--y:700;--w:420" data-m='{"idle":"float","a":0.2,"b":0.5}'>
 <img decoding="sync" fetchpriority="low" class="art" data-n="thali" alt="" src="/art/thali.dc711a60.webp" width="380" height="270" style="--x:170;--y:800;--w:380" data-m='{"y":90,"a":0,"b":0.3}'>
 <img decoding="sync" fetchpriority="low" class="art" data-n="flame" alt="" src="/art/flame.623da42e.webp" width="40" height="64" style="--x:340;--y:838;--w:40" data-m='{"idle":"flame","a":0.3,"b":0.4}'></div><img decoding="sync" fetchpriority="low" class="ring" alt="" src="/art/ring10.2d48fcc0.webp">
@@ -215,13 +215,13 @@ const tablet=matchMedia('(min-width:700px) and (min-height:500px) and (any-point
 const at=()=>slide?vy:scrollY,go=y=>{if(slide)vy=clamp(y,0,end());else scrollTo(0,y)};window.invite={get y(){return at()},go};
 const first=scenes[0],last=scenes.at(-1),lv=id=>[...$(id).querySelectorAll('.leaf')],A=lv('open'),Z=lv('close');
 let u=.5,vh=700,lastW=0,now=0;
-function measure(){slide=!calm&&tablet.matches;const R=document.documentElement;R.classList.toggle('slide',slide);slide?R.style.setProperty('--L',innerHeight+'px'):R.style.removeProperty('--L');lastW=innerWidth;vh=innerHeight;u=first.el.querySelector('.card').offsetWidth/720;for(const s of scenes){s.top=s.el.offsetTop;s.stage=s.el.firstElementChild;tall=s.stage.offsetHeight;half=s.stage.offsetWidth/2;s.len=s.el.offsetHeight-tall;if(slide)s.stage.style.zIndex=scenes.length-scenes.indexOf(s);else{s.stage.classList.remove('near');s.stage.removeAttribute('style');s.near=s.o=undefined}}}
+function measure(){slide=!calm&&tablet.matches;const R=document.documentElement;R.classList.toggle('slide',slide);slide?R.style.setProperty('--L',innerHeight+'px'):R.style.removeProperty('--L');lastW=innerWidth;vh=innerHeight;u=first.el.querySelector('.card').offsetWidth/720;for(const s of scenes){s.top=s.el.offsetTop;s.stage=s.el.firstElementChild;tall=s.stage.offsetHeight;half=s.stage.offsetWidth/2;s.len=s.el.offsetHeight-tall;s.page=s===last?(s.len/1.5+vh*.45)/(s.len+vh*.45):1;if(slide)s.stage.style.zIndex=scenes.length-scenes.indexOf(s);else{s.stage.classList.remove('near');s.stage.removeAttribute('style');s.near=s.o=undefined}}}
 const target=s=>{if(calm)return 1;const lead=s===first?0:vh*.45;return clamp((at()-s.top+lead)/(s.len+lead))};
 const show=(id,k)=>{$(id).style.opacity=k;$(id).style.visibility=k>.02?'visible':'hidden'};
 function paint(s){let p=s.p;
  if(s===first&&!calm){doors(A,clamp((p-.01)/.87),'open');p=1}
- // the invite ends on its last page; the doors close over it only when the guest asks for once more
- if(s===last&&!calm){doors(Z,1-closing,'close');show('again',Math.max(clamp((p-.9)/.08),closing?1:0))}
+ // the last page fills in like every other; one swipe more shuts the doors over it, with "Once more?" on them
+ if(s===last&&!calm){const k=clamp((p-s.page)/(.97-s.page));doors(Z,1-k,'close');show('again',clamp((k-.96)/.04));p=clamp(p/s.page)}
  const w=clamp((p-.12)/.62)*s.total;
  for(const i of s.items){const k=clamp((w-i.a)/(i.b-i.a));if(i.k===k)continue;i.k=k;if(i.c)i.c.style.opacity=k;else{i.l.style.clipPath=k<1?`inset(-6% -6% ${(1-k)*106}% -6%)`:'none';i.l.style.visibility=k?'visible':'hidden'}}
  for(const {e,m} of s.art){const t=clamp((p-(m.a??0))/((m.b??1)-(m.a??0))),k=m.walk||m.roll?io(t)*.35+t*.65:out(t);let x=((m.x||0)*(1-k)+(m.x1||0)*k)*u,y=(m.y||0)*(1-k)*u,r=0,sc=1;
@@ -243,7 +243,7 @@ function paint(s){let p=s.p;
 // so there is never an edge where something still has to be painted
 function place(y){if(!slide)return;const c=scenes.findLastIndex(s=>s.top<=y);scenes.forEach((s,i)=>{const near=Math.abs(i-c)<2,o=Math.min(0,Math.max(-tall,s.top+s.len-y));
   if(s.near!==near)s.stage.classList.toggle('near',s.near=near);if(s.o!==o)s.stage.style.transform=`translate3d(0,${s.o=o}px,0)`})}
-let isShut=true,closing=0,was=0,shown=false,seenY=-1,restAt=0,dir=1;
+let isShut=true,was=0,shown=false,seenY=-1,restAt=0,dir=1;
 function frame(n){const dt=Math.min(.25,(n-was)/1000);was=n;now=n;
  for(const s of scenes){const t=target(s),vis=at()+vh*1.1>s.top&&at()<s.top+s.len+vh*1.15;if(vis){s.p=s.seen?s.p+(t-s.p)*(1-Math.exp(-dt*11)):t;if(Math.abs(t-s.p)<.0004)s.p=t;s.seen=true;paint(s)}else if(s.seen||!shown){s.p=t;paint(s);s.seen=false}}
  const y=at();place(y);show('hint',clamp(1-y/(vh*.12)));show('more',clamp((end()-y)/(vh*.2)));
@@ -257,9 +257,9 @@ let rows=[0],steps=[0],full=[0],ride=null,drag=null;const main=document.querySel
 function rests(){rows=[0];steps=[0];full=[0];
  for(const s of scenes){if(calm){if(s!==first)for(const a of[rows,steps,full])a.push(s.top);continue}
   if(s===first){const y=Math.round(s.top+s.len*.9);for(const a of[rows,steps,full])a.push(y);continue}
-  const lead=vh*.45,y=p=>Math.max(s.top,Math.round(s.top+p*(s.len+lead)-lead)),ends=[];
+  const lead=vh*.45,y=p=>Math.max(s.top,Math.round(s.top+p*s.page*(s.len+lead)-lead)),ends=[];
   for(const i of s.items){if(i.c){ends.t=i.b;continue}if(ends.t){ends.push(ends.t);ends.t=0}const n=i.l.matches('.ev,.qa')?1:i.l.matches('.pair')?2:Math.max(1,Math.round(i.l.offsetHeight/parseFloat(getComputedStyle(i.l).lineHeight)||1));for(let m=1;m<=n;m++)ends.push(i.a+(i.b-i.a)*(m===n?1:1-(1-m/n)/1.06))}
-  if(ends.t)ends.push(ends.t);const E=ends.map(w=>y(.122+.62*w/s.total)),f=y(s===last?1:.9);rows.push(...E,f);steps.push(E[Math.ceil(E.length/3)-1],E[Math.ceil(E.length*2/3)-1],f);full.push(f)}
+  if(ends.t)ends.push(ends.t);const E=ends.map(w=>y(.122+.62*w/s.total)),f=y(.9);rows.push(...E,f);steps.push(E[Math.ceil(E.length/3)-1],E[Math.ceil(E.length*2/3)-1],f);full.push(f)}
  for(const a of[rows,steps,full])if(a.at(-1)<end()-2)a.push(end());main.dataset.full=full.join()}
 // a stop only a few pixels off does not count, or the swipe would seem to do nothing
 const next=(L,y)=>L.find(s=>s>y+vh*.06)??end(),back=y=>steps.findLast(s=>s<y-vh*.06)??0,near=(y,d)=>d>0?next(steps,y):back(y),far=(y,d)=>d>0?end():0;
@@ -268,14 +268,15 @@ const halt=()=>{ride=null};
 // Any touch, wheel or key stops it at once and it waits for stillness again. A page with a lot to read is held a little longer
 const STILL=3000,WORD=200;let moves=0,calmAt=0,calmY=-1,took=0;const stir=()=>{calmAt=now;took=0};
 for(const e of['touchstart','touchmove','wheel','keydown','pointerdown','click'])addEventListener(e,stir,{passive:true,capture:true});document.addEventListener('visibilitychange',stir);
-function autoOn(n,y){if(ride||drag||push?.run||closing||Math.abs(y-calmY)>.5||document.hidden||document.querySelector('dialog[open]')){calmY=y;calmAt=n;return}
+function autoOn(n,y){if(ride||drag||push?.run||Math.abs(y-calmY)>.5||document.hidden||document.querySelector('dialog[open]')){calmY=y;calmAt=n;return}
  if(!moves||y<4||y>end()-4)return;const k=full.findIndex(f=>Math.abs(f-y)<4),words=k>0&&scenes[k-1]?[...scenes[k-1].el.querySelectorAll('.text')].reduce((m,e)=>m+e.innerText.trim().split(/\s+/).length,0):0;
  if(n-calmAt<clamp(words*WORD-took,STILL,7000))return;
  const to=full.find(f=>f>y+4)??end(),ms=clamp((to-y)/vh*3200,1800,9000);took=ms;glide(to,ms);if(ride)ride.auto=true}
 function glide(to,ms){const r=ride={from:at(),to,d:Math.sign(to-at()),k:0};let t0;requestAnimationFrame(function f(n){if(ride!==r)return;t0??=n;r.k=clamp((n-t0)/ms);const e=r.k<.5?4*r.k**3:1-(2-2*r.k)**3/2;go(r.from+(to-r.from)*(ms>3000?io(r.k):.35*out(r.k)+.65*e));r.k<1?requestAnimationFrame(f):ride=null})}
 // the doors always open at the birds' own pace, however they were set going
 const OPEN=3600,open=()=>{const to=steps[1];glide(to,Math.max(500,OPEN*(1-at()/to)));if(ride)ride.open=true};
-const pace=to=>clamp(500+Math.abs(to-at())/vh*480,450,1700);
+// and shut unhurriedly at the end
+const pace=to=>!calm&&to>=end()-2?clamp(2200*(to-at())/(to-full.at(-2)),600,2600):clamp(500+Math.abs(to-at())/vh*480,450,1700);
 // where a new swipe may go: a second flick while still moving counts as one part more
 const aim=(y,d,was)=>was&&was.d===d&&was.k>.3?near(was.to,d):was&&was.d===d?was.to:near(y,d);
 const quick=(g,n,y)=>n-g.t0<260||Math.abs(g.y-y)/(n-g.t0)>(slide?.8*Math.min(1,vh/1100):.8);// px per ms over the whole swipe
@@ -312,8 +313,8 @@ measure();rests();calm?still():requestAnimationFrame(frame);
 // a tap anywhere on the shut doors opens them
 first.el.addEventListener('click',e=>{if(shut()&&!e.target.closest('button'))$('hint').click()});
 // the shut doors at the end look the same as at the start, so this jump is seamless
-const restart=()=>{halt();push=drag=null;closing=moves=0;if(!calm)for(const b of[$('hint'),$('more')]){b.classList.add('turn');setTimeout(()=>b.classList.remove('turn'),1000)}go(0);$('hint').focus({preventScroll:true})};
-const SHUT=1500;$('again').onclick=()=>{if(calm)return restart();if(closing)return;halt();push=drag=null;let t0;requestAnimationFrame(function f(n){t0??=n;const k=(n-t0)/SHUT;closing=clamp(k,.001);k<1.25?requestAnimationFrame(f):restart()})};
+const restart=()=>{halt();push=drag=null;moves=0;if(!calm)for(const b of[$('hint'),$('more')]){b.classList.add('turn');setTimeout(()=>b.classList.remove('turn'),1000)}go(0);$('hint').focus({preventScroll:true})};
+$('again').onclick=restart;
 $('hint').onclick=()=>++moves&&shut()?open():glide(near(at(),1),1200);
 // Save the date opens a small choice of calendars; without this script the link is the calendar file itself
 document.querySelectorAll('[data-cal]').forEach(a=>a.onclick=e=>{const d=$('cal-'+a.dataset.cal);if(!d.showModal)return;e.preventDefault();d.showModal()});
